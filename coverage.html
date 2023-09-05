@@ -1,0 +1,384 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>rslice: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/asciifaceman/rslice/rslice.go (97.8%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">/*
+package rslice provides some common []rune patterns for moving runes around
+within a slice, justifying embedded text, etc
+
+Charles &lt;asciifaceman&gt; Corbett 2023
+
+MIT License
+*/
+package rslice
+
+import (
+        "fmt"
+        "unicode"
+)
+
+// Whitespace returns true if the entire []rune is whitespace
+// It will also return true if the slice is empty
+func Whitespace(slice []rune) bool <span class="cov8" title="1">{
+        for _, char := range slice </span><span class="cov8" title="1">{
+                if !unicode.IsSpace(char) </span><span class="cov8" title="1">{
+                        return false
+                }</span>
+        }
+        <span class="cov8" title="1">return true</span>
+}
+
+// Words returns a count of non-whitespace groupings of characters
+// that may or may not be a word
+//
+// Can be useful to discover how many areas of whitespace you have for
+// purposes such as full text justification across a width
+//
+// Does not recognize control characters (such as \n or \t) as non-whitespace
+// characters as per unicode stdlib
+func Words(slice []rune) int <span class="cov8" title="1">{
+        count := 0
+        word := false
+
+        for _, char := range slice </span><span class="cov8" title="1">{
+                if !unicode.IsSpace(char) </span><span class="cov8" title="1">{
+                        if !word </span><span class="cov8" title="1">{
+                                word = true
+                                count++
+                        }</span>
+                } else<span class="cov8" title="1"> {
+                        if word </span><span class="cov8" title="1">{
+                                word = false
+                        }</span>
+                }
+        }
+        <span class="cov8" title="1">return count</span>
+
+}
+
+// Valid returns true a slice has width and is not all whitespace
+func Valid(slice []rune) bool <span class="cov8" title="1">{
+        if len(slice) &gt; 0 &amp;&amp; !Whitespace(slice) </span><span class="cov8" title="1">{
+                return true
+        }</span>
+
+        <span class="cov8" title="1">return false</span>
+}
+
+// ShiftLeft shifts the rune slice one to the left and returns a copy
+// if the slice is not all whitespace
+func ShiftLeft(slice []rune) []rune <span class="cov8" title="1">{
+        if !Valid(slice) </span><span class="cov8" title="1">{
+                return slice
+        }</span>
+
+        <span class="cov8" title="1">return append(slice[1:], slice[0])</span>
+}
+
+// ShiftRight shits the rune slice one to the right and returns a copy
+// if the slice is not all whitespace
+func ShiftRight(slice []rune) []rune <span class="cov8" title="1">{
+        if !Valid(slice) </span><span class="cov8" title="1">{
+                return slice
+        }</span>
+
+        <span class="cov8" title="1">return append(slice[len(slice)-1:], slice[:len(slice)-1]...)</span>
+}
+
+// ShiftWhitespaceLeft shifts any whitespace right of the last non-whitespace
+// character to the left of the first non-whitespace character in the rune slice
+// and returns a copy if the slice is not all whitespace
+func ShiftWhitespaceLeft(slice []rune) []rune <span class="cov8" title="1">{
+        if !Valid(slice) </span><span class="cov8" title="1">{
+                return slice
+        }</span>
+
+        <span class="cov8" title="1">if unicode.IsSpace(slice[len(slice)-1]) </span><span class="cov8" title="1">{
+                slice = ShiftRight(slice)
+                return ShiftWhitespaceLeft(slice)
+        }</span> else<span class="cov8" title="1"> {
+                return slice
+        }</span>
+}
+
+// ShiftWhitespaceRight shifts any whitespace left of the first non-whitespace
+// character to the right of the last non-whitespace character in the rune sluce
+// and returns a copy if the slice is not all whitespace
+func ShiftWhitespaceRight(slice []rune) []rune <span class="cov8" title="1">{
+        if !Valid(slice) </span><span class="cov8" title="1">{
+                return slice
+        }</span>
+
+        <span class="cov8" title="1">if unicode.IsSpace(slice[0]) </span><span class="cov8" title="1">{
+                slice = ShiftLeft(slice)
+                return ShiftWhitespaceRight(slice)
+        }</span> else<span class="cov8" title="1"> {
+                return slice
+        }</span>
+}
+
+// Newline returns true if the given rune is a Linux, Darwin, or Windows newline character
+func Newline(r rune) bool <span class="cov8" title="1">{
+        if unicode.IsControl(r) </span><span class="cov8" title="1">{
+                if r == rune('\r') || r == rune('\n') </span><span class="cov8" title="1">{
+                        return true
+                }</span>
+        }
+        <span class="cov8" title="1">return false</span>
+}
+
+// TrimExcessWhitespace will remove any occurance of whitespace greater
+// than one count
+func TrimExcessWhitespace(slice []rune) []rune <span class="cov8" title="1">{
+        count := 0
+        for i, r := range slice </span><span class="cov8" title="1">{
+                if unicode.IsSpace(r) </span><span class="cov8" title="1">{
+                        count++
+                }</span> else<span class="cov8" title="1"> {
+                        count = 0
+                }</span>
+
+                <span class="cov8" title="1">if count &gt; 1 </span><span class="cov8" title="1">{
+                        if i == 1 </span><span class="cov8" title="1">{
+                                slice = slice[1:]
+                        }</span> else<span class="cov8" title="1"> {
+                                slice = append(slice[:i-1], slice[i:]...)
+                        }</span>
+                        <span class="cov8" title="1">return TrimExcessWhitespace(slice)</span>
+                }
+
+        }
+
+        <span class="cov8" title="1">return slice</span>
+}
+
+// LeastWhitespaceIndex returns an index point of a []rune with
+// the least whitespace between the left and right
+// most characters
+//
+// It will wait until it has passed at least one non-whitespace character
+// before recording the potential index.
+//
+// A return of -1 indicates there is no suitable index, an example
+// string would be ` a ` which has no whitespace between two non-whitespace
+// characters
+//
+// Currently this function will trigger an ignore on whitespace after a control
+// character is encountered until the next non-whitespace non-control character
+// and effectively erase any whitespace between the previous non-ws/non-cc rune
+// to prevent returning an index between or before a control character wh
+func LeastWhitespaceIndex(slice []rune) int <span class="cov8" title="1">{
+        var idx int
+        count := len(slice)
+        word := false
+        ignore := false
+
+        subcount := count
+        for i, r := range slice </span><span class="cov8" title="1">{
+                if unicode.IsControl(r) </span><span class="cov8" title="1">{
+                        // ignore any new whitespaces until the
+                        // next non-whitespace character
+                        ignore = true
+                        continue</span>
+                }
+                <span class="cov8" title="1">if !unicode.IsSpace(r) </span><span class="cov8" title="1">{
+                        if !word </span><span class="cov8" title="1">{
+                                word = true
+                                if !ignore </span><span class="cov8" title="1">{
+                                        // count the index if not ignored
+                                        if subcount &lt; count </span><span class="cov8" title="1">{
+                                                idx = i
+                                                count = subcount
+                                        }</span>
+                                        <span class="cov8" title="1">subcount = 0</span>
+                                } else<span class="cov8" title="1"> {
+                                        // if ignored reset the count to terminate
+                                        // any whitespace since the last valid word char
+                                        subcount = 0
+                                }</span>
+                        }
+                        // disable ignore if it is a word boundary
+                        <span class="cov8" title="1">ignore = false
+                        subcount = 0</span>
+                } else<span class="cov8" title="1"> {
+                        if word </span><span class="cov8" title="1">{
+                                word = false
+                        }</span>
+                        // increase count of this segment of whitespace
+                        <span class="cov8" title="1">subcount++</span>
+                }
+        }
+        <span class="cov8" title="1">return idx - 1</span>
+}
+
+/*
+NormalizeWhitespace takes the left and right whitespace of the given
+rune slice and spreads it across the interior whitespace of the rune
+slice between the inner and outer most non-whitespace character
+
+Maintains the []rune's width
+
+Returns the slice unchanged if the []rune contains only whitespace,
+has no length, or has fewer than 2 words since there would be no
+inner whitespace to utilize
+
+Usage:
+```go
+
+        s := []rune("    A string with whitespace to the left and right    ")
+        s = rslice.NormalizeWhitespace(s)
+
+        // s should now be "A  string  with  whitespace  to  the   left and  right"
+
+```
+*/
+func NormalizeWhitespace(slice []rune) []rune <span class="cov8" title="1">{
+        wordCount := Words(slice)
+
+        if Whitespace(slice) || len(slice) &lt; 1 || wordCount &lt; 2 </span><span class="cov8" title="1">{
+                return slice
+        }</span>
+
+        <span class="cov8" title="1">slice = ShiftWhitespaceLeft(slice)
+        slice = Normalize(slice)
+
+        return slice</span>
+}
+
+/*
+Normalize is a recursive function that will take all whitespace left
+of the left most non-whitespace and non-control-character space and move it
+somewhere in the interior starting on the left most interior and working in
+
+Normalize maintains the []rune's width
+
+Example
+```go
+
+        s := []rune("    A string with whitespace to the left")
+        s = rslice.Normalize(s)
+
+        // s should now be "A  string  with  whitespace  to the left"
+
+```
+*/
+func Normalize(slice []rune) []rune <span class="cov8" title="1">{
+        if !Valid(slice) </span><span class="cov0" title="0">{
+                return slice
+        }</span>
+
+        <span class="cov8" title="1">if unicode.IsSpace(slice[0]) </span><span class="cov8" title="1">{
+                d := LeastWhitespaceIndex(slice)
+                if d == -1 </span><span class="cov0" title="0">{
+                        //  need to find a test condition that will
+                        // cause a -1 maybe after deep iteration?
+                        return slice
+                }</span>
+                <span class="cov8" title="1">fmt.Println(d)
+                slice = slice[1:]
+                slice = append(slice[:d+1], slice[d:]...)
+                slice[d] = rune(' ')
+                return Normalize(slice)</span>
+        } else<span class="cov8" title="1"> {
+                return slice
+        }</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
